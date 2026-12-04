@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 
 	"github.com/CleverXiugou/MindFlow/llm"
@@ -10,6 +11,7 @@ import (
 
 func HandleChat(client *llm.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		log.Printf("context: %v", r.Context())
 		var req model.ChatRequest
 		err := json.NewDecoder(r.Body).Decode(&req)
 		if err != nil {
@@ -22,13 +24,14 @@ func HandleChat(client *llm.Client) http.HandlerFunc {
 			return
 		}
 
-		answer, err := client.Call(req.Message)
+		answer, err := client.Call(r.Context(), req.Message)
 		if err != nil {
+			log.Printf("LLM 调用失败: %v", err)
 			http.Error(w, "LLM request failed", http.StatusInternalServerError)
 			return
 		}
 
-		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		resp := model.ChatResponse{
 			SessionID: req.SessionID,
 			Reply:     answer,
